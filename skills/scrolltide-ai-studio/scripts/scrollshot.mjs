@@ -45,6 +45,10 @@ const wait = Number(flag('wait', 900));
 const settle = Number(flag('settle', 1500));
 const only = flag('only', '');
 const reduced = argv.includes('--reduced');
+if (!['', 'desktop', 'mobile'].includes(only)) {
+  console.error(`unknown --only "${only ?? ''}": use desktop or mobile`);
+  process.exit(2);
+}
 
 const VIEWS = [
   { name: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
@@ -239,7 +243,10 @@ async function run(browser, url, view, { stopsFor, motion, label }) {
     await page.screenshot({ path: file }).catch(() => {});
     shots.push({ stop: 'first paint', file });
   }
-  await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
+  let loadTimedOut = false;
+  await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {
+    loadTimedOut = true;
+  });
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
   await pause(settle);
@@ -278,7 +285,7 @@ async function run(browser, url, view, { stopsFor, motion, label }) {
   }
   await context.close();
   delete log.requests;
-  return { viewport: `${view.viewport.width}x${view.viewport.height}`, motion, shots, sideways, ...probe, foreignMedia, ...log };
+  return { viewport: `${view.viewport.width}x${view.viewport.height}`, motion, shots, sideways, loadTimedOut, ...probe, foreignMedia, ...log };
 }
 
 /* ------------------------------------------------------------ main */
@@ -315,6 +322,7 @@ const blocking = [];
 const notes = [];
 for (const [name, v] of Object.entries(report.views)) {
   const tag = `[${name}]`;
+  if (v.loadTimedOut) blocking.push(`${tag} the page did not finish loading within 45 s (a request is hanging): everything below was checked on an incomplete page`);
   if (v.pageErrors.length) blocking.push(`${tag} ${v.pageErrors.length} script error(s): ${v.pageErrors[0]}`);
   if (v.consoleErrors.length) blocking.push(`${tag} ${v.consoleErrors.length} console error(s): ${v.consoleErrors[0]}`);
   if (v.failedRequests.length) blocking.push(`${tag} ${v.failedRequests.length} failed request(s): ${v.failedRequests[0]}`);
