@@ -26,6 +26,7 @@ a page was checked visually when it wasn't.
 The script reports most of them:
 
 - Script errors, console errors, failed requests, HTTP errors, broken images.
+- A page that didn't finish loading within 45 s (a request is hanging).
 - A video that never became playable.
 - The page scrolls sideways at either width.
 - The `<h1>` falling back to a system font because the web font didn't load.

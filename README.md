@@ -123,6 +123,7 @@ Monthly unlocks the core library: 150+ of the websites and every section.
 
 ```
 node tools/check.mjs && node tools/pack.mjs   # checks the repo, then writes dist/scrolltide-ai-studio.zip
+node tools/test-scrollshot.mjs                # runs scrollshot on a healthy page, a bad --only and a hanging request
 ```
 
 The free builds are synced from the Scrolltide library by Scrolltide's own tooling and verified
